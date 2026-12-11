@@ -1,0 +1,616 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // PILLAR 1: GLOBAL DEFAULT-DENY SAFETY NET
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL PRIMITIVES & ROLE HELPERS
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateISO(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidHourSlot(val) {
+      return val is string && val.size() == 5 && val.matches('^[0-2][0-9]:00$');
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'sathishbabud30@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    function isStaff() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff';
+    }
+
+    // =========================================================================
+    // PILLAR 2: VALIDATION BLUEPRINTS (ANTI-UPDATE-GAP)
+    // =========================================================================
+    function isValidUser(data) {
+      return data.keys().hasAll([
+          'userId', 'fullName', 'email', 'phone', 'role',
+          'isDemoData', 'authMode', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'fullName', 'email', 'photoURL', 'phone', 'role',
+          'assignedFacilityIds', 'isDemoData', 'authMode', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.phone is string && data.phone.size() <= 40
+        && data.role in ['user', 'staff', 'admin']
+        && (!('assignedFacilityIds' in data) || (
+          data.assignedFacilityIds is list &&
+          data.assignedFacilityIds.size() <= 30 &&
+          (data.assignedFacilityIds.size() == 0 || data.assignedFacilityIds[0] is string)
+        ))
+        && data.isDemoData is bool
+        && data.authMode in ['firebase', 'demo']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFacility(data) {
+      return data.keys().hasAll([
+          'facilityId', 'name', 'sportCategory', 'description', 'shortDescription',
+          'location', 'address', 'imageUrls', 'amenities', 'rules',
+          'pricePerHourINR', 'openingTime', 'closingTime', 'availabilityStatus',
+          'surfaceType', 'capacity', 'isDemoData', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'facilityId', 'name', 'sportCategory', 'description', 'shortDescription',
+          'location', 'address', 'imageUrls', 'amenities', 'rules',
+          'pricePerHourINR', 'openingTime', 'closingTime', 'availabilityStatus',
+          'surfaceType', 'capacity', 'categoryTags', 'isDemoData', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.facilityId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 140
+        && data.sportCategory is string && data.sportCategory.size() >= 2 && data.sportCategory.size() <= 60
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 2000
+        && data.shortDescription is string && data.shortDescription.size() >= 1 && data.shortDescription.size() <= 400
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 160
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 300
+        && data.imageUrls is list && data.imageUrls.size() >= 1 && data.imageUrls.size() <= 8 && data.imageUrls[0] is string
+        && data.amenities is list && data.amenities.size() <= 20 && (data.amenities.size() == 0 || data.amenities[0] is string)
+        && data.rules is list && data.rules.size() <= 20 && (data.rules.size() == 0 || data.rules[0] is string)
+        && (!('categoryTags' in data) || (
+          data.categoryTags is list &&
+          data.categoryTags.size() <= 10 &&
+          (data.categoryTags.size() == 0 || data.categoryTags[0] is string)
+        ))
+        && data.pricePerHourINR is number && data.pricePerHourINR >= 0 && data.pricePerHourINR <= 100000
+        && isValidHourSlot(data.openingTime)
+        && isValidHourSlot(data.closingTime)
+        && data.availabilityStatus in ['available', 'maintenance', 'unavailable']
+        && data.surfaceType is string && data.surfaceType.size() >= 1 && data.surfaceType.size() <= 160
+        && data.capacity is string && data.capacity.size() >= 1 && data.capacity.size() <= 120
+        && data.isDemoData is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSlotLock(data) {
+      return data.keys().hasAll([
+          'slotKey', 'facilityId', 'bookingDate', 'hour',
+          'bookingId', 'userId', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'slotKey', 'facilityId', 'bookingDate', 'hour',
+          'bookingId', 'userId', 'status', 'createdAt'
+        ])
+        && isValidId(data.slotKey)
+        && isValidId(data.facilityId)
+        && isValidDateISO(data.bookingDate)
+        && data.hour is int && data.hour >= 0 && data.hour <= 23
+        && isValidId(data.bookingId)
+        && isValidId(data.userId)
+        && data.status in ['active', 'released']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'bookingId', 'userId', 'customerName', 'customerEmail', 'customerPhone', 'notes',
+          'facilityId', 'facilityName', 'facilityImage', 'sportCategory',
+          'bookingDate', 'startTime', 'endTime', 'duration',
+          'hourlyPriceINR', 'serviceFeeINR', 'totalAmountINR', 'displayCurrency',
+          'paymentMethod', 'paymentStatus', 'bookingStatus', 'checkInStatus',
+          'isDemoData', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'bookingId', 'userId', 'customerName', 'customerEmail', 'customerPhone', 'notes',
+          'facilityId', 'facilityName', 'facilityImage', 'sportCategory',
+          'bookingDate', 'startTime', 'endTime', 'duration',
+          'hourlyPriceINR', 'serviceFeeINR', 'totalAmountINR', 'displayCurrency',
+          'paymentMethod', 'paymentStatus', 'bookingStatus', 'checkInStatus',
+          'checkedInAt', 'checkedOutAt', 'isDemoData', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.bookingId)
+        && isValidId(data.userId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 200
+        && data.customerPhone is string && data.customerPhone.size() <= 40
+        && data.notes is string && data.notes.size() <= 500
+        && isValidId(data.facilityId)
+        && data.facilityName is string && data.facilityName.size() >= 1 && data.facilityName.size() <= 160
+        && data.facilityImage is string && data.facilityImage.size() <= 500
+        && data.sportCategory is string && data.sportCategory.size() >= 2 && data.sportCategory.size() <= 60
+        && isValidDateISO(data.bookingDate)
+        && isValidHourSlot(data.startTime)
+        && isValidHourSlot(data.endTime)
+        && data.duration is int && data.duration >= 1 && data.duration <= 6
+        && data.hourlyPriceINR is number && data.hourlyPriceINR >= 0 && data.hourlyPriceINR <= 100000
+        && data.serviceFeeINR is number && data.serviceFeeINR >= 0 && data.serviceFeeINR <= 10000
+        && data.totalAmountINR is number && data.totalAmountINR >= 0 && data.totalAmountINR <= 500000
+        && data.displayCurrency in ['INR', 'USD', 'EUR']
+        && data.paymentMethod in ['demo_upi', 'demo_card', 'pay_at_venue']
+        && data.paymentStatus in ['paid_demo', 'pending_venue', 'failed_demo', 'refunded_demo']
+        && data.bookingStatus in ['confirmed', 'pending', 'completed', 'cancelled']
+        && data.checkInStatus in ['not_checked_in', 'checked_in', 'checked_out']
+        && (!('checkedInAt' in data) || (data.checkedInAt is string && data.checkedInAt.size() <= 64))
+        && (!('checkedOutAt' in data) || (data.checkedOutAt is string && data.checkedOutAt.size() <= 64))
+        && data.isDemoData is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll([
+          'paymentId', 'bookingId', 'userId', 'facilityId', 'facilityName',
+          'amountINR', 'displayCurrency', 'paymentMethod', 'paymentStatus',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'paymentId', 'bookingId', 'userId', 'facilityId', 'facilityName',
+          'amountINR', 'displayCurrency', 'paymentMethod', 'paymentStatus',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.paymentId)
+        && isValidId(data.bookingId)
+        && isValidId(data.userId)
+        && isValidId(data.facilityId)
+        && data.facilityName is string && data.facilityName.size() >= 1 && data.facilityName.size() <= 160
+        && data.amountINR is number && data.amountINR >= 0 && data.amountINR <= 500000
+        && data.displayCurrency in ['INR', 'USD', 'EUR']
+        && data.paymentMethod in ['demo_upi', 'demo_card', 'pay_at_venue']
+        && data.paymentStatus in ['paid_demo', 'pending_venue', 'failed_demo', 'refunded_demo']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll([
+          'expenseId', 'category', 'description', 'amountINR', 'expenseDate',
+          'facilityId', 'facilityName', 'isDemoData', 'createdBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'expenseId', 'category', 'description', 'amountINR', 'expenseDate',
+          'facilityId', 'facilityName', 'isDemoData', 'createdBy', 'createdAt'
+        ])
+        && isValidId(data.expenseId)
+        && data.category in [
+          'Maintenance', 'Electricity & Floodlights', 'Turf & Surface Care',
+          'Equipment', 'Staff & Security', 'Cleaning & Utilities', 'Other'
+        ]
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 500
+        && data.amountINR is number && data.amountINR >= 0 && data.amountINR <= 10000000
+        && isValidDateISO(data.expenseDate)
+        && isValidId(data.facilityId)
+        && data.facilityName is string && data.facilityName.size() >= 1 && data.facilityName.size() <= 160
+        && data.isDemoData is bool
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMaintenanceReport(data) {
+      return data.keys().hasAll([
+          'reportId', 'facilityId', 'facilityName', 'title', 'description',
+          'severity', 'status', 'reportedByUserId', 'reportedByName',
+          'isDemoData', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'reportId', 'facilityId', 'facilityName', 'title', 'description',
+          'severity', 'status', 'reportedByUserId', 'reportedByName',
+          'isDemoData', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.reportId)
+        && isValidId(data.facilityId)
+        && data.facilityName is string && data.facilityName.size() >= 1 && data.facilityName.size() <= 160
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.description is string && data.description.size() <= 1000
+        && data.severity in ['low', 'medium', 'high']
+        && data.status in ['open', 'in_progress', 'resolved']
+        && isValidId(data.reportedByUserId)
+        && data.reportedByName is string && data.reportedByName.size() >= 1 && data.reportedByName.size() <= 120
+        && data.isDemoData is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'notificationId', 'userId', 'title', 'message',
+          'type', 'read', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'notificationId', 'userId', 'title', 'message',
+          'type', 'bookingId', 'read', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.notificationId)
+        && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 600
+        && data.type in ['booking_confirmed', 'booking_cancelled', 'payment_update', 'check_in', 'system']
+        && (!('bookingId' in data) || (data.bookingId is string && data.bookingId.size() <= 128))
+        && data.read is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactInquiry(data) {
+      return data.keys().hasAll(['messageId', 'name', 'email', 'subject', 'message', 'createdAt'])
+        && data.keys().hasOnly(['messageId', 'name', 'email', 'subject', 'message', 'createdAt'])
+        && isValidId(data.messageId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 200
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // COLLECTION 1: USERS (STRICT PII ISOLATION + ANTI-PRIVILEGE-ESCALATION)
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().userId == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId)
+            && (incoming().role == 'user' || (isBootstrapAdmin() && incoming().role == 'admin'))
+            && (!('assignedFacilityIds' in incoming()) || isBootstrapAdmin()))
+          || isAdmin()
+        );
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'photoURL', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // =========================================================================
+    // COLLECTION 2: FACILITIES (PUBLIC NON-PII CATALOG, ADMIN-ONLY WRITES)
+    // =========================================================================
+    match /facilities/{facilityId} {
+      allow get: if isValidId(facilityId);
+      allow list: if resource.data.availabilityStatus in ['available', 'maintenance', 'unavailable'];
+
+      allow create: if isAdmin()
+        && isValidId(facilityId)
+        && isValidFacility(incoming())
+        && incoming().facilityId == facilityId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(facilityId)
+        && isValidFacility(incoming())
+        && incoming().facilityId == existing().facilityId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() && isValidId(facilityId);
+    }
+
+    // =========================================================================
+    // COLLECTION 3: SLOT LOCKS (ATOMIC RESERVATION LOCKING)
+    // =========================================================================
+    match /slotLocks/{slotKey} {
+      allow get: if isValidId(slotKey);
+      allow list: if resource.data.status == 'active';
+
+      allow create: if isVerifiedUser()
+        && isValidId(slotKey)
+        && isValidSlotLock(incoming())
+        && incoming().slotKey == slotKey
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId));
+
+      allow update: if isVerifiedUser()
+        && isValidId(slotKey)
+        && isValidSlotLock(incoming())
+        && incoming().slotKey == existing().slotKey
+        && incoming().facilityId == existing().facilityId
+        && incoming().bookingDate == existing().bookingDate
+        && incoming().hour == existing().hour
+        && (
+          isAdmin()
+          || (
+            // Action: Booking owner releases their active slot lock on cancellation
+            isOwner(existing().userId)
+            && existing().status == 'active'
+            && incoming().status == 'released'
+            && incoming().bookingId == existing().bookingId
+            && incoming().userId == existing().userId
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+          )
+          || (
+            // Action: Verified user re-claims a previously released slot lock atomically with a new booking
+            existing().status == 'released'
+            && incoming().status == 'active'
+            && incoming().userId == request.auth.uid
+            && incoming().createdAt == request.time
+            && existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['bookingId', 'userId', 'status', 'createdAt'])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(slotKey)
+        && (isOwner(existing().userId) || isAdmin());
+    }
+
+    // =========================================================================
+    // COLLECTION 4: BOOKINGS (ROLE-SCOPED + ACTION-BASED UPDATES + TERMINAL LOCK)
+    // =========================================================================
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId)
+        && (existing().userId == request.auth.uid || isAdmin() || isStaff());
+
+      allow list: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin() || isStaff());
+
+      allow create: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().bookingId == bookingId
+        && incoming().userId == request.auth.uid
+        && incoming().bookingStatus in ['confirmed', 'pending']
+        && incoming().checkInStatus == 'not_checked_in'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().bookingId == existing().bookingId
+        && incoming().userId == existing().userId
+        && incoming().facilityId == existing().facilityId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            // Action: User cancels own non-terminal booking
+            isOwner(existing().userId)
+            && existing().bookingStatus in ['confirmed', 'pending']
+            && incoming().bookingStatus == 'cancelled'
+            && incoming().paymentStatus in ['pending_venue', 'refunded_demo', 'failed_demo']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['bookingStatus', 'paymentStatus', 'updatedAt'])
+          )
+          || (
+            // Action: Staff checks in / checks out non-cancelled booking
+            isStaff()
+            && existing().bookingStatus != 'cancelled'
+            && existing().bookingStatus != 'completed'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'checkInStatus', 'checkedInAt', 'checkedOutAt', 'bookingStatus', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(bookingId);
+    }
+
+    // =========================================================================
+    // COLLECTION 5: PAYMENTS (ATOMIC BOOKING LEDGER)
+    // =========================================================================
+    match /payments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId)
+        && (existing().userId == request.auth.uid || isAdmin() || isStaff());
+
+      allow list: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin() || isStaff());
+
+      allow create: if isVerifiedUser()
+        && isValidId(paymentId)
+        && isValidPayment(incoming())
+        && incoming().paymentId == paymentId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId));
+
+      allow update: if isVerifiedUser()
+        && isValidId(paymentId)
+        && isValidPayment(incoming())
+        && incoming().paymentId == existing().paymentId
+        && incoming().bookingId == existing().bookingId
+        && incoming().userId == existing().userId
+        && incoming().facilityId == existing().facilityId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(existing().userId)
+            && existing().paymentStatus != 'refunded_demo'
+            && incoming().paymentStatus == 'refunded_demo'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(paymentId);
+    }
+
+    // =========================================================================
+    // COLLECTION 6: EXPENSES (ADMIN-ONLY FINANCIAL DATA)
+    // =========================================================================
+    match /expenses/{expenseId} {
+      allow get: if isAdmin() && isValidId(expenseId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(expenseId)
+        && isValidExpense(incoming())
+        && incoming().expenseId == expenseId
+        && incoming().createdAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(expenseId)
+        && isValidExpense(incoming())
+        && incoming().expenseId == existing().expenseId
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isAdmin() && isValidId(expenseId);
+    }
+
+    // =========================================================================
+    // COLLECTION 7: MAINTENANCE REPORTS (STAFF & ADMIN ONLY)
+    // =========================================================================
+    match /maintenanceReports/{reportId} {
+      allow get: if (isAdmin() || isStaff()) && isValidId(reportId);
+      allow list: if isAdmin() || isStaff();
+
+      allow create: if (isAdmin() || isStaff())
+        && isValidId(reportId)
+        && isValidMaintenanceReport(incoming())
+        && incoming().reportId == reportId
+        && incoming().reportedByUserId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if (isAdmin() || isStaff())
+        && isValidId(reportId)
+        && isValidMaintenanceReport(incoming())
+        && incoming().reportId == existing().reportId
+        && incoming().reportedByUserId == existing().reportedByUserId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().status != 'resolved'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    // =========================================================================
+    // COLLECTION 8: NOTIFICATIONS (OWNER & ADMIN SCOPED)
+    // =========================================================================
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId)
+        && (existing().userId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().notificationId == notificationId
+        && (incoming().userId == request.auth.uid || isAdmin() || isStaff())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().notificationId == existing().notificationId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(existing().userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(notificationId)
+        && (isOwner(existing().userId) || isAdmin());
+    }
+
+    // =========================================================================
+    // COLLECTION 9: CONTACT INQUIRIES (PUBLIC SUBMIT, ADMIN-ONLY READ)
+    // =========================================================================
+    match /contactInquiries/{messageId} {
+      allow get: if isAdmin() && isValidId(messageId);
+      allow list: if isAdmin();
+
+      allow create: if isValidId(messageId)
+        && isValidContactInquiry(incoming())
+        && incoming().messageId == messageId
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+  }
+}

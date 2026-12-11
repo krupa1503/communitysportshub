@@ -1,0 +1,6 @@
+{
+  "name": "Community Sports Hub",
+  "description": "Smart community sports ground and facility booking management system with role-based dashboards, real-time slot locking, QR verification, multilingual UI, and SportHub AI.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

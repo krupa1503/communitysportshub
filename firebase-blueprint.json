@@ -1,0 +1,730 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated user account and role assignment stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User full display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "User email address (PII)."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional profile photo URL from Google Sign-In."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional contact phone number (PII)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "staff", "admin"],
+          "description": "Role-based access tier. Self-registration is locked to user."
+        },
+        "assignedFacilityIds": {
+          "type": "array",
+          "description": "Bounded list (<= 30) of facility IDs assigned to a staff manager."
+        },
+        "isDemoData": {
+          "type": "boolean",
+          "description": "Indicates whether record is seeded demonstration data."
+        },
+        "authMode": {
+          "type": "string",
+          "enum": ["firebase", "demo"],
+          "description": "Authentication provider mode."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account was created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last profile update."
+        }
+      },
+      "required": ["userId", "fullName", "email", "phone", "role", "isDemoData", "authMode", "createdAt", "updatedAt"]
+    },
+    "Facility": {
+      "title": "Sports Facility",
+      "description": "Bookable community sports ground, court, pool, or arena.",
+      "type": "object",
+      "properties": {
+        "facilityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "sportCategory": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "shortDescription": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "imageUrls": {
+          "type": "array",
+          "description": "Up to 8 image paths or URLs."
+        },
+        "amenities": {
+          "type": "array",
+          "description": "Up to 20 amenity labels."
+        },
+        "rules": {
+          "type": "array",
+          "description": "Up to 20 facility rule strings."
+        },
+        "pricePerHourINR": {
+          "type": "number"
+        },
+        "openingTime": {
+          "type": "string",
+          "pattern": "^[0-2][0-9]:00$",
+          "maxLength": 5
+        },
+        "closingTime": {
+          "type": "string",
+          "pattern": "^[0-2][0-9]:00$",
+          "maxLength": 5
+        },
+        "availabilityStatus": {
+          "type": "string",
+          "enum": ["available", "maintenance", "unavailable"]
+        },
+        "surfaceType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "capacity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "isDemoData": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "facilityId",
+        "name",
+        "sportCategory",
+        "description",
+        "shortDescription",
+        "location",
+        "address",
+        "imageUrls",
+        "amenities",
+        "rules",
+        "pricePerHourINR",
+        "openingTime",
+        "closingTime",
+        "availabilityStatus",
+        "surfaceType",
+        "capacity",
+        "isDemoData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SlotLock": {
+      "title": "Hourly Slot Lock",
+      "description": "Atomic hourly reservation lock preventing double booking.",
+      "type": "object",
+      "properties": {
+        "slotKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "facilityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookingDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "hour": {
+          "type": "integer"
+        },
+        "bookingId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "released"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["slotKey", "facilityId", "bookingDate", "hour", "bookingId", "userId", "status", "createdAt"]
+    },
+    "Booking": {
+      "title": "Facility Booking",
+      "description": "Sports facility time-slot reservation tied to a user UID and facility.",
+      "type": "object",
+      "properties": {
+        "bookingId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "customerEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "facilityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "facilityName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "facilityImage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "sportCategory": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "bookingDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "startTime": {
+          "type": "string",
+          "pattern": "^[0-2][0-9]:00$",
+          "maxLength": 5
+        },
+        "endTime": {
+          "type": "string",
+          "pattern": "^[0-2][0-9]:00$",
+          "maxLength": 5
+        },
+        "duration": {
+          "type": "integer"
+        },
+        "hourlyPriceINR": {
+          "type": "number"
+        },
+        "serviceFeeINR": {
+          "type": "number"
+        },
+        "totalAmountINR": {
+          "type": "number"
+        },
+        "displayCurrency": {
+          "type": "string",
+          "enum": ["INR", "USD", "EUR"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["demo_upi", "demo_card", "pay_at_venue"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["paid_demo", "pending_venue", "failed_demo", "refunded_demo"]
+        },
+        "bookingStatus": {
+          "type": "string",
+          "enum": ["confirmed", "pending", "completed", "cancelled"]
+        },
+        "checkInStatus": {
+          "type": "string",
+          "enum": ["not_checked_in", "checked_in", "checked_out"]
+        },
+        "checkedInAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "checkedOutAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "isDemoData": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "bookingId",
+        "userId",
+        "customerName",
+        "customerEmail",
+        "customerPhone",
+        "notes",
+        "facilityId",
+        "facilityName",
+        "facilityImage",
+        "sportCategory",
+        "bookingDate",
+        "startTime",
+        "endTime",
+        "duration",
+        "hourlyPriceINR",
+        "serviceFeeINR",
+        "totalAmountINR",
+        "displayCurrency",
+        "paymentMethod",
+        "paymentStatus",
+        "bookingStatus",
+        "checkInStatus",
+        "isDemoData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Payment": {
+      "title": "Payment Record",
+      "description": "Payment ledger entry linked atomically to a booking.",
+      "type": "object",
+      "properties": {
+        "paymentId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookingId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "facilityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "facilityName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "amountINR": {
+          "type": "number"
+        },
+        "displayCurrency": {
+          "type": "string",
+          "enum": ["INR", "USD", "EUR"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["demo_upi", "demo_card", "pay_at_venue"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["paid_demo", "pending_venue", "failed_demo", "refunded_demo"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "paymentId",
+        "bookingId",
+        "userId",
+        "facilityId",
+        "facilityName",
+        "amountINR",
+        "displayCurrency",
+        "paymentMethod",
+        "paymentStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExpenseRecord": {
+      "title": "Operational Expense",
+      "description": "Admin-only facility maintenance or operational expense record.",
+      "type": "object",
+      "properties": {
+        "expenseId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Maintenance",
+            "Electricity & Floodlights",
+            "Turf & Surface Care",
+            "Equipment",
+            "Staff & Security",
+            "Cleaning & Utilities",
+            "Other"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "amountINR": {
+          "type": "number"
+        },
+        "expenseDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "facilityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "facilityName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "isDemoData": {
+          "type": "boolean"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "expenseId",
+        "category",
+        "description",
+        "amountINR",
+        "expenseDate",
+        "facilityId",
+        "facilityName",
+        "isDemoData",
+        "createdBy",
+        "createdAt"
+      ]
+    },
+    "MaintenanceReport": {
+      "title": "Maintenance Report",
+      "description": "Staff and Admin ground maintenance issue log.",
+      "type": "object",
+      "properties": {
+        "reportId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "facilityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "facilityName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "in_progress", "resolved"]
+        },
+        "reportedByUserId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reportedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "isDemoData": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "reportId",
+        "facilityId",
+        "facilityName",
+        "title",
+        "description",
+        "severity",
+        "status",
+        "reportedByUserId",
+        "reportedByName",
+        "isDemoData",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Notification": {
+      "title": "User Notification",
+      "description": "Booking confirmation, cancellation, payment, or check-in notification.",
+      "type": "object",
+      "properties": {
+        "notificationId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "type": {
+          "type": "string",
+          "enum": ["booking_confirmed", "booking_cancelled", "payment_update", "check_in", "system"]
+        },
+        "bookingId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["notificationId", "userId", "title", "message", "type", "read", "createdAt", "updatedAt"]
+    },
+    "ContactInquiry": {
+      "title": "Contact Inquiry",
+      "description": "Public contact message submitted to the sports complex administration.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["messageId", "name", "email", "subject", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile documents keyed by Firebase Auth UID."
+    },
+    "/facilities/{facilityId}": {
+      "schema": { "$ref": "#/entities/Facility" },
+      "description": "Publicly browsable sports facilities managed by Admins."
+    },
+    "/slotLocks/{slotKey}": {
+      "schema": { "$ref": "#/entities/SlotLock" },
+      "description": "Atomic hourly slot reservation locks preventing double booking."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Private user bookings accessible to the owner, Staff, and Admins."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Payment ledger records linked to bookings."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseRecord" },
+      "description": "Admin-only facility and complex operational expenses."
+    },
+    "/maintenanceReports/{reportId}": {
+      "schema": { "$ref": "#/entities/MaintenanceReport" },
+      "description": "Staff and Admin maintenance issue reports."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Per-user booking and payment notifications."
+    },
+    "/contactInquiries/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactInquiry" },
+      "description": "Community contact inquiries readable only by Admins."
+    }
+  }
+}

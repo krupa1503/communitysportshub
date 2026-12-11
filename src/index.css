@@ -1,0 +1,438 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", "Noto Sans Kannada", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Kannada", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-forest-50: #ecfdf3;
+  --color-forest-100: #d1fae0;
+  --color-forest-200: #a7f3c5;
+  --color-forest-950: #061c12;
+  --color-forest-900: #0d3b26;
+  --color-forest-800: #134e33;
+  --color-forest-700: #196441;
+  --color-charcoal-950: #0e1210;
+  --color-charcoal-900: #151a17;
+  --color-charcoal-800: #1f2622;
+  --color-lime-accent: #a3e635;
+  --color-lime-hover: #84cc16;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   GPU-COMPOSITED WELCOME & STADIUM ANIMATIONS
+   ============================================================================ */
+
+@keyframes fadeUpIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stadiumGlowPulse {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes floodlightBeamIlluminate {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.85);
+  }
+  35% {
+    opacity: 0.55;
+    transform: scaleY(1);
+  }
+  70% {
+    opacity: 0.78;
+    transform: scaleY(1.03);
+  }
+  100% {
+    opacity: 0.55;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes heroBgDrift {
+  0%, 100% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.06) translate3d(-0.5%, -0.3%, 0);
+  }
+}
+
+@keyframes sportsBallBounce {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(180deg);
+  }
+}
+
+@keyframes sportsBallShadow {
+  0%, 100% {
+    transform: scaleX(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scaleX(0.6);
+    opacity: 0.15;
+  }
+}
+
+@keyframes drawCheckmark {
+  from {
+    stroke-dashoffset: 48;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ============================================================================
+   18 SPORT-SPECIFIC ACTION STAGE KEYFRAMES
+   ============================================================================ */
+
+/* 1. Football: Kick -> arc into net -> goal flash */
+@keyframes animFootballLeg {
+  0%, 100% { transform: rotate(-15deg); }
+  22% { transform: rotate(-42deg); }
+  36% { transform: rotate(38deg); }
+  65% { transform: rotate(5deg); }
+}
+@keyframes animFootballBall {
+  0%, 30% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+  58% { transform: translate(235px, -68px) rotate(360deg) scale(0.95); opacity: 1; }
+  76% { transform: translate(395px, -24px) rotate(640deg) scale(0.88); opacity: 1; }
+  90% { transform: translate(412px, 14px) rotate(720deg) scale(0.85); opacity: 0.9; }
+  100% { transform: translate(412px, 14px) rotate(720deg) scale(0.85); opacity: 0; }
+}
+@keyframes animGoalFlash {
+  0%, 70% { opacity: 0; transform: scale(0.92); }
+  78%, 94% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+/* 2. Cricket: Bat swing -> ball flying to boundary */
+@keyframes animCricketBat {
+  0%, 100% { transform: rotate(-40deg); }
+  25% { transform: rotate(-62deg); }
+  40% { transform: rotate(48deg); }
+  70% { transform: rotate(24deg); }
+}
+@keyframes animCricketBall {
+  0% { transform: translate(260px, -10px) scale(0.9); opacity: 0; }
+  15% { transform: translate(180px, 6px) scale(0.95); opacity: 1; }
+  34% { transform: translate(0px, 0px) scale(1); opacity: 1; }
+  64% { transform: translate(225px, -118px) scale(0.9); opacity: 1; }
+  90% { transform: translate(425px, -12px) scale(0.75); opacity: 1; }
+  100% { transform: translate(440px, -4px) scale(0.7); opacity: 0; }
+}
+
+/* 3. Basketball: Player leap & dunk -> ball through hoop */
+@keyframes animBasketballJump {
+  0%, 100% { transform: translate(0px, 0px); }
+  30% { transform: translate(55px, -42px); }
+  52% { transform: translate(118px, -78px); }
+  75% { transform: translate(148px, -16px); }
+  90% { transform: translate(155px, 0px); }
+}
+@keyframes animBasketballBall {
+  0% { transform: translate(0px, 0px) rotate(0deg); }
+  30% { transform: translate(55px, -42px) rotate(120deg); }
+  52% { transform: translate(136px, -86px) rotate(260deg); }
+  68% { transform: translate(154px, -40px) rotate(360deg); }
+  84% { transform: translate(154px, 34px) rotate(460deg); }
+  94% { transform: translate(154px, 14px) rotate(520deg); }
+  100% { transform: translate(154px, 34px) rotate(560deg); }
+}
+
+/* 4. Badminton: Overhead smash + shuttlecock flight */
+@keyframes animBadmintonArm {
+  0%, 100% { transform: rotate(-28deg); }
+  28% { transform: rotate(-68deg); }
+  44% { transform: rotate(45deg); }
+  72% { transform: rotate(12deg); }
+}
+@keyframes animShuttleFly {
+  0%, 36% { transform: translate(0px, 0px) rotate(-20deg); opacity: 1; }
+  58% { transform: translate(195px, -48px) rotate(18deg); opacity: 1; }
+  84% { transform: translate(390px, 46px) rotate(48deg); opacity: 1; }
+  100% { transform: translate(410px, 56px) rotate(52deg); opacity: 0; }
+}
+
+/* 5. Tennis: Serve toss + crisp ace across net */
+@keyframes animTennisServe {
+  0%, 100% { transform: rotate(-25deg); }
+  32% { transform: rotate(-72deg); }
+  48% { transform: rotate(44deg); }
+  75% { transform: rotate(15deg); }
+}
+@keyframes animTennisBall {
+  0% { transform: translate(0px, 28px); opacity: 1; }
+  28% { transform: translate(6px, -46px); opacity: 1; }
+  44% { transform: translate(12px, -38px); opacity: 1; }
+  72% { transform: translate(230px, 4px); opacity: 1; }
+  84% { transform: translate(345px, 56px); opacity: 1; }
+  98% { transform: translate(420px, 18px); opacity: 0.4; }
+  100% { transform: translate(430px, 14px); opacity: 0; }
+}
+
+/* 6. Volleyball: Jump & spike downward */
+@keyframes animVolleyJump {
+  0%, 100% { transform: translateY(0px); }
+  35% { transform: translateY(-64px); }
+  55% { transform: translateY(-60px); }
+  85% { transform: translateY(0px); }
+}
+@keyframes animVolleyBall {
+  0% { transform: translate(-80px, 20px); opacity: 0.7; }
+  38% { transform: translate(0px, -55px); opacity: 1; }
+  52% { transform: translate(26px, -52px); opacity: 1; }
+  82% { transform: translate(250px, 76px); opacity: 1; }
+  94% { transform: translate(295px, 46px); opacity: 0.8; }
+  100% { transform: translate(315px, 58px); opacity: 0; }
+}
+
+/* 7. Hockey: Stick drive -> ball into cage */
+@keyframes animHockeyStick {
+  0%, 100% { transform: rotate(-18deg); }
+  28% { transform: rotate(-48deg); }
+  44% { transform: rotate(36deg); }
+  75% { transform: rotate(12deg); }
+}
+@keyframes animHockeyBall {
+  0%, 38% { transform: translate(0px, 0px); opacity: 1; }
+  76% { transform: translate(365px, -22px); opacity: 1; }
+  92% { transform: translate(388px, -8px); opacity: 0.85; }
+  100% { transform: translate(388px, -8px); opacity: 0; }
+}
+
+/* 8. Swimming: Swimmer glide + water ripples */
+@keyframes animSwimGlide {
+  0% { transform: translateX(-110px); }
+  100% { transform: translateX(480px); }
+}
+@keyframes animSwimArm {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(360deg); }
+}
+@keyframes animWaterRipple {
+  0% { transform: scale(0.4); opacity: 0.85; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+/* 9. Table Tennis: Rapid rally between two paddles */
+@keyframes animTTBall {
+  0%, 100% { transform: translate(0px, 0px); }
+  25% { transform: translate(120px, -46px); }
+  42% { transform: translate(200px, 14px); }
+  50% { transform: translate(240px, -6px); }
+  75% { transform: translate(115px, -44px); }
+  90% { transform: translate(36px, 14px); }
+}
+@keyframes animTTPaddleLeft {
+  0%, 100% { transform: translateY(0px) rotate(-14deg); }
+  10% { transform: translateY(-6px) rotate(18deg); }
+  50% { transform: translateY(4px) rotate(-18deg); }
+}
+@keyframes animTTPaddleRight {
+  0%, 100% { transform: translateY(4px) rotate(16deg); }
+  50% { transform: translateY(-8px) rotate(-20deg); }
+  62% { transform: translateY(0px) rotate(12deg); }
+}
+
+/* 10. Kabaddi: Raider lunge across midline & return */
+@keyframes animKabaddiRaider {
+  0%, 100% { transform: translate(0px, 0px); }
+  38% { transform: translate(190px, -10px); }
+  54% { transform: translate(235px, 6px); }
+  72% { transform: translate(160px, -14px); }
+  92% { transform: translate(0px, 0px); }
+}
+@keyframes animKabaddiDefend {
+  0%, 100% { transform: translateX(0px); }
+  45% { transform: translateX(-22px); }
+  68% { transform: translateX(10px); }
+}
+
+/* 11. Kho-Kho: Chaser weaving around poles */
+@keyframes animKhoChaser {
+  0% { transform: translate(0px, 0px); }
+  30% { transform: translate(220px, 0px); }
+  50% { transform: translate(250px, 56px); }
+  80% { transform: translate(30px, 56px); }
+  100% { transform: translate(0px, 0px); }
+}
+@keyframes animKhoRunner {
+  0% { transform: translate(90px, 0px); }
+  30% { transform: translate(255px, 28px); }
+  60% { transform: translate(120px, 58px); }
+  88% { transform: translate(-20px, 28px); }
+  100% { transform: translate(90px, 0px); }
+}
+
+/* 12. Athletics: Sprinter striding across track */
+@keyframes animSprintRunner {
+  0% { transform: translateX(-90px); }
+  100% { transform: translateX(520px); }
+}
+@keyframes animSprintStride {
+  0%, 100% { transform: rotate(-28deg); }
+  50% { transform: rotate(32deg); }
+}
+
+/* 13. Squash: Drive off front wall back to T */
+@keyframes animSquashBall {
+  0%, 100% { transform: translate(0px, 0px); }
+  38% { transform: translate(295px, -46px); }
+  65% { transform: translate(145px, 38px); }
+  88% { transform: translate(0px, 0px); }
+}
+
+/* 14. Gym & Fitness: Overhead barbell press */
+@keyframes animBarbellPress {
+  0%, 100% { transform: translateY(0px); }
+  45%, 55% { transform: translateY(-48px); }
+}
+
+/* 15. Baseball: Swing & home-run arc */
+@keyframes animBaseballSwing {
+  0%, 100% { transform: rotate(-45deg); }
+  30% { transform: rotate(-68deg); }
+  45% { transform: rotate(52deg); }
+  75% { transform: rotate(22deg); }
+}
+@keyframes animBaseballBall {
+  0% { transform: translate(240px, -4px); opacity: 0; }
+  18% { transform: translate(120px, 0px); opacity: 1; }
+  38% { transform: translate(0px, 0px); opacity: 1; }
+  70% { transform: translate(210px, -125px) scale(0.85); opacity: 1; }
+  96% { transform: translate(435px, -48px) scale(0.65); opacity: 0.9; }
+  100% { transform: translate(450px, -35px) scale(0.6); opacity: 0; }
+}
+
+/* 16. Rugby: Kick oval ball between H-posts */
+@keyframes animRugbyBall {
+  0%, 28% { transform: translate(0px, 0px) rotate(-25deg); opacity: 1; }
+  62% { transform: translate(215px, -118px) rotate(185deg); opacity: 1; }
+  92% { transform: translate(395px, -78px) rotate(420deg) scale(0.75); opacity: 1; }
+  100% { transform: translate(420px, -55px) rotate(480deg) scale(0.7); opacity: 0; }
+}
+
+/* 17. Handball: Jump shot throw into top corner */
+@keyframes animHandballJump {
+  0%, 100% { transform: translate(0px, 0px); }
+  38% { transform: translate(65px, -52px); }
+  65% { transform: translate(105px, -12px); }
+  85% { transform: translate(115px, 0px); }
+}
+@keyframes animHandballBall {
+  0%, 36% { transform: translate(65px, -54px); opacity: 1; }
+  72% { transform: translate(340px, -68px); opacity: 1; }
+  92% { transform: translate(352px, -20px); opacity: 0.85; }
+  100% { transform: translate(352px, -20px); opacity: 0; }
+}
+
+/* 18. Skating: Speed skater gliding around oval */
+@keyframes animSkaterGlide {
+  0% { transform: translate(-110px, 10px) skewX(-6deg); }
+  45% { transform: translate(180px, -16px) skewX(-10deg); }
+  100% { transform: translate(520px, 6px) skewX(-6deg); }
+}
+
+.animate-fade-up {
+  animation: fadeUpIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-up-delay {
+  animation: fadeUpIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+}
+
+.animate-fade-up-delay-2 {
+  animation: fadeUpIn 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
+}
+
+.stadium-floodlight-glow {
+  animation: stadiumGlowPulse 7s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.stadium-floodlight-beam {
+  animation: floodlightBeamIlluminate 6s ease-in-out infinite;
+  transform-origin: top center;
+  will-change: transform, opacity;
+}
+
+.hero-bg-drift {
+  animation: heroBgDrift 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.sports-ball-bounce {
+  animation: sportsBallBounce 0.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.sports-ball-shadow {
+  animation: sportsBallShadow 0.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.checkmark-stroke {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 0;
+  animation: drawCheckmark 0.55s ease-out both;
+}
+
+/* Sport stage pause helper */
+.sport-stage-paused *,
+.sport-stage-paused *::before,
+.sport-stage-paused *::after {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0e1210 !important;
+  }
+}
